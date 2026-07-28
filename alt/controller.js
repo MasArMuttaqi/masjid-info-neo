@@ -91,15 +91,24 @@ $(document).ready(function() {
     $weatherCard.addClass('bg-magrib');
   } 
   else {
-    $weatherCard.addClass('bg-time-continuous');
+    $weatherCard.addClass('bg-selesai');
   }
 }
 
 $(document).ready(function () {
-  const now = new Date();
-  // Mengambil jam beserta desimal menit (misal 05:30 -> 5.5)
-  const currentHour = now.getHours() + (now.getMinutes() / 60);
-  updateTimeTheme(currentHour);
+
+  function checkAndUpdateTheme() {
+    const now = new Date();
+    const currentHour = now.getHours() + (now.getMinutes() / 60);
+    updateTimeTheme(currentHour);
+  }
+
+  // Jalankan langsung saat halaman dimuat
+  checkAndUpdateTheme();
+
+  // Perbarui tema otomatis setiap 60 detik (60000 ms)
+  setInterval(checkAndUpdateTheme, 3600000);
+
 });
 
 
