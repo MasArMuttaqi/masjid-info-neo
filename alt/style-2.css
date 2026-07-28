@@ -23,7 +23,7 @@
         .weather-card .card-footer {
             background-color: rgba(255, 255, 255, 0.1); /* Latar belakang footer yang lebih terang dan transparan */
             border-top: none; /* Tidak ada garis batas atas */
-            padding: 0.75rem 1.5rem;
+            padding: 0.75rem 0.3rem;
             color: rgba(255, 255, 255, 0.9);
             font-size: 0.85rem;
             font-weight: 500; /* Font medium */
