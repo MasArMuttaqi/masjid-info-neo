@@ -178,6 +178,12 @@
   color: #ffffff;
 }
 
+/* selesai */
+.bg-selesai{
+background: linear-gradient(135deg, #050b0e 0%, #172a30 35%, #4a6873 70%, #95aeb7 100%);
+color:#ffffff;
+}
+
 .bg-time-transition {
   transition: background 0.8s ease-in-out;
 }
