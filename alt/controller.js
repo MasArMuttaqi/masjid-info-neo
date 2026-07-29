@@ -105,7 +105,6 @@ $(document).ready(function () {
 
   // Jalankan langsung saat halaman dimuat
   checkAndUpdateTheme();
-
   // Perbarui tema otomatis setiap 60 detik (60000 ms)
   setInterval(checkAndUpdateTheme, 3600000);
 
@@ -154,25 +153,18 @@ setTimeout(function() {
     const prayerText = $('#Nextprayer').text().trim().toLowerCase();
 
     $('.footer-item').removeClass('active');
-
     $('.footer-item.' + prayerText).addClass('active');
 
     const statusSholat = $('#statusSholat').text().trim().toLowerCase();
 
         let step = "";
 
-        if (statusSholat.startsWith("azan dalam waktu")) {
-            step = "adzan dalam waktu";
-
-        } else if (statusSholat.startsWith("adzan ")) {
+        if (statusSholat.startsWith("azan ")) {
             step = "adzan";
-
         } else if (statusSholat.startsWith("menuju iqomah ")) {
             step = "iqomah";
-
         } else if (statusSholat.startsWith("sholat ") && statusSholat.endsWith(" berjamaah")) {
             step = "jamaah";
-
         } else if (statusSholat.includes("khutbah dan sholat jum'at sedang berlangsung")) {
             step = "sholat jumat";
         }
@@ -195,17 +187,13 @@ function updateIconKeterangan(step) {
                       },
                       {
                         "status": "adzan",
-                        "src": "https://png.pngtree.com/png-clipart/20230316/ourmid/pngtree-muslim-caps-call-to-prayer-in-front-of-the-mic-png-image_6652219.png"
-                      },
-                      {
-                        "status": "adzan dalam waktu",
                         "src": "https://lh3.googleusercontent.com/d/1pBWlBAhdX2lOSwgT6ivJazJTw_kD-ciC=w800?authuser=1"
                       },
                       {
                         "status": "sholat jumat",
                         "src": "https://lh3.googleusercontent.com/d/1ACEs1pqksBtOHRCzKcNdrwlLjRIiihfw=w800?authuser=1"
                       }
-                    ];
+                 ];
 
     const foundIcon = icon.find(item => item.status === step);
 
