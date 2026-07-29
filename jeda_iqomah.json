@@ -1,26 +1,26 @@
 [
   {
-    "jeda_iqomah": "Subuh",
+    "jeda_iqomah": "subuh",
     "menit": "15",
     "jamaah": "16"
   },
   {
-    "jeda_iqomah": "Zuhur",
+    "jeda_iqomah": "zuhur",
     "menit": "20",
     "jamaah": "10"
   },
   {
-    "jeda_iqomah": "Asar",
+    "jeda_iqomah": "asar",
     "menit": "15",
     "jamaah": "15"
   },
   {
-    "jeda_iqomah": "Magrib",
+    "jeda_iqomah": "magrib",
     "menit": "20",
     "jamaah": "16"
   },
   {
-    "jeda_iqomah": "Isya",
+    "jeda_iqomah": "isya",
     "menit": "10",
     "jamaah": "15"
   }
