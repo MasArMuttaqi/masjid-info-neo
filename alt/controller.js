@@ -17,10 +17,8 @@ $(function () {
 
 // ===== tanggal masehi =====
 $(function () {
-    const hari = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-    const bulan = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-        'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+    const hari = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
     ];
 
     function updateDate() {
@@ -187,7 +185,7 @@ function updateIconKeterangan(step) {
                       },
                       {
                         "status": "adzan",
-                        "src": "https://lh3.googleusercontent.com/d/1pBWlBAhdX2lOSwgT6ivJazJTw_kD-ciC=w800?authuser=1"
+                        "src": "https://lh3.googleusercontent.com/d/13Dc7_fkx7r_6byJu9l4sT8EEBQHyFuwn=w800?authuser=1"
                       },
                       {
                         "status": "sholat jumat",
