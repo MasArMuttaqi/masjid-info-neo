@@ -109,13 +109,15 @@
                 <span id="pasaran" class="pasaran text-secondary"></span>
               </div>
               <div class="vertical-line-alt"></div>                        
-              <div class="date-container">
-                  <p id="tanggal-masehi" class="date-item m-0">1 Januari 1990</p>
-                  <p id="tanggal-hijriah" class="date-item m-0" style="display:none;">3 Jumadil Akhir 1410</p>
-                  <p id="tanggal-jawa" class="date-item m-0" style="display:none;">3 Jumadil Akir 1922</p>
+
+              <div class="date-container-2">
+                <p id="tanggal-masehi" class="date-item-2 m-0 active">1 Januari 1990</p>
+                <p id="tanggal-hijriah" class="date-item-2 m-0">3 Jumadil Akhir 1410</p>
+                <p id="tanggal-jawa" class="date-item-2 m-0">3 Jumadil Akir 1922</p>
               </div>
+
               <div class="vertical-line-alt"></div>
-              <div class="d-flex justify-content-between align-items-center me-3">
+              <div class="d-flex justify-content-between align-items-center me-1">
                 <span class="time" id="hour">88</span>
                 <span class="time" id="blind">:</span>
                 <span class="time" id="minute">88</span>
@@ -349,14 +351,14 @@
         <div class="content-overlay p-4 d-flex flex-column justify-content-between">
 
         <div class="d-flex justify-content-between align-items-center">
-            <div class="d-flex justify-content-center align-items-center text-white">
+            <div class="d-flex justify-content-center align-items-center text-white gap-2">
 
               <div class="profile-img glass-card">
                   <img id="icon-keterangan" src="https://raw.githubusercontent.com/MasArMuttaqi/masjid-info/refs/heads/main/src/icon/1000305525.png" alt="Profile">
               </div>
 
               <div class="d-flex flex-column">
-                <span style="color:#fff; font-size: 0.8rem; line-height: 1; text-align: center;" id="statusSholat">Iqomah</span>
+                <span style="color:#fff; font-size: 0.8rem; line-height: 1;" id="statusSholat">Iqomah</span>
                 <span class="countdown" id="countdown" style="display: block;">- 00:00:00</span>
               </div>
 
@@ -374,51 +376,51 @@
     <div class="row row-cols-2">
       <div class="col">
         <div class="prayer-tile glass-card waktu-Imsak">
-          <div class="prayer-time" id="time-imsak">N/A</div>
+          <div class="prayer-time" id="time-imsak">--:--</div>
           <div class="prayer-name opacity-75">Imsak<img src="https://maps.gstatic.com/weather/v1/mostly_cloudy_night.svg" class="float-end" alt="icon-imsak"></div>
         </div>
        </div>
       
       <div class="col">
         <div class="prayer-tile glass-card waktu-Subuh">
-          <div class="prayer-time" id="time-subuh">N/A</div>
+          <div class="prayer-time" id="time-subuh">--:--</div>
           <div class="prayer-name opacity-75">Subuh <img src="icon/subuh_alt.svg" alt="icon-subuh" class="float-end"></div>
         </div>
       </div>
       
       <div class="col">
         <div class="prayer-tile glass-card waktu-Terbit">
-          <div class="prayer-time" id="time-terbit">N/A</div>
+          <div class="prayer-time" id="time-terbit">--:--</div>
           <div class="prayer-name opacity-75">Terbit <img src="icon/terbit_alt.svg" alt="icon-terbit" class="float-end"></div>
         </div>
       </div>
       <div class="col">
         <div class="prayer-tile glass-card waktu-Dhuha">
-          <div class="prayer-time" id="time-dhuha">N/A</div>
+          <div class="prayer-time" id="time-dhuha">--:--</div>
           <div class="prayer-name opacity-75">Dhuha <img src="icon/dhuha_alt.svg" alt="icon-Dhuha" class="float-end"></div>
         </div>
       </div>
       <div class="col">
         <div class="prayer-tile glass-card waktu-Zuhur">
-          <div class="prayer-time" id="time-zuhur">N/A</div>
+          <div class="prayer-time" id="time-zuhur">--:--</div>
           <div class="prayer-name opacity-75">Zuhur <img src="icon/zuhur_alt.png" alt="icon-Zuhur" class="float-end"></div>
         </div>
       </div>
       <div class="col">
         <div class="prayer-tile glass-card waktu-Asar">
-          <div class="prayer-time" id="time-asar">N/A</div>
+          <div class="prayer-time" id="time-asar">--:--</div>
           <div class="prayer-name opacity-75">Asar <img src="icon/asar_alt.svg" alt="icon-Asar" class="float-end"></div>
         </div>
       </div>
       <div class="col">
         <div class="prayer-tile glass-card waktu-Magrib">
-          <div class="prayer-time" id="time-magrib">N/A</div>
+          <div class="prayer-time" id="time-magrib">--:--</div>
           <div class="prayer-name opacity-75">Magrib <img src="icon/magrib_alt.svg" alt="icon-Magrib" class="float-end"></div>
         </div>
       </div>
       <div class="col">
         <div class="prayer-tile glass-card waktu-Isya">
-          <div class="prayer-time" id="time-isya">N/A</div>
+          <div class="prayer-time" id="time-isya">--:--</div>
           <div class="prayer-name opacity-75">Isya <img src="icon/isya_alt.svg" alt="icon-Isya" class="float-end"></div>
         </div>
       </div>
@@ -517,7 +519,7 @@ $('#tanggal-hijriah').html(convertToHijriWithRukyah(date));
 $('#tanggal-masehi').html(formatTanggalIndo(date));
 </script>
 <script>
-// let jumatanBerlangsung = false;
+
 $(document).ready(function(){
   let jw=tanggalJawa(new Date());
 
@@ -528,121 +530,209 @@ $(document).ready(function(){
   jw.tanggal+" "+jw.bulan+" "+jw.windu+" "+jw.tahun);
 
 
-  setTimeout(function() {
-    var prayerText = $('#Nextprayer').text();
-    // console.log("Hasilnya:", prayerText);
+
+/* =========================================================
+   STATUS SHOLAT JUM'AT
+   ========================================================= */
+
+let jumatanBerlangsung = false;
+
+
+/* =========================================================
+   CEK STATUS JUM'AT BERDASARKAN #Nextprayer
+   ========================================================= */
+
+function updatePrayerStatus() {
+
+    const prayerText = $('#Nextprayer').text().trim();
+    // const prayerText = "Sholat Jum'at";
+
     if (prayerText === "Sholat Jum'at") {
-        $(".weather-container").addClass("bg-Zuhur");
-        $(".waktu-Zuhur").addClass('active');
-        // jumatanBerlangsung = true;
-    }else if(prayerText === "-"){
-        $(".weather-container").addClass("bg-Selesai");
-        $(".countdown").css("display", "none");
-        // jumatanBerlangsung = false;
+
+        $(".weather-container")
+            .removeClass(function (index, className) {
+                return (className.match(/(^|\s)bg-\S+/g) || []).join(" ");
+            })
+            .addClass("bg-Zuhur");
+
+        $(".waktu-Zuhur").addClass("active");
+
+        // Sholat Jum'at sedang berlangsung
+        jumatanBerlangsung = true;
+
+    } else if (prayerText === "-") {
+
+        $(".weather-container")
+            .removeClass(function (index, className) {
+                return (className.match(/(^|\s)bg-\S+/g) || []).join(" ");
+            })
+            .addClass("bg-Selesai");
+
+        $(".countdown").hide();
+
+        // Jum'at tidak berlangsung
+        jumatanBerlangsung = false;
+
+    } else {
+
+        $(".weather-container")
+            .removeClass(function (index, className) {
+                return (className.match(/(^|\s)bg-\S+/g) || []).join(" ");
+            })
+            .addClass("bg-" + prayerText);
+
+        $(".waktu-" + prayerText).addClass("active");
+
+        // Bukan waktu Jum'at
+        jumatanBerlangsung = false;
     }
-    else{
-      $(".weather-container").addClass("bg-"+prayerText);
-      $(".waktu-"+prayerText).addClass('active');
-      // jumatanBerlangsung = false;
+
+    tlog("Nextprayer:", prayerText);
+    tlog("Cek Sholat Jum'at:", jumatanBerlangsung);
+
+
+    // Setelah status diperbarui,
+    // update carousel
+    updateCarousel();
+
+    // Update durasi slide
+    updateSlideInterval();
+}
+
+
+/* =========================================================
+   KONFIGURASI DURASI SLIDE
+   ========================================================= */
+
+const slideConfig = [
+    {
+        id: "#slideMaklumat",
+        interval: 10000
+    },
+    {
+        id: "#slideTaklimat",
+        interval: 1
+    },
+    {
+        id: "#slideAgenda",
+        interval: 15000
+    },
+    {
+        id: "#slideKas",
+        interval: 8000
     }
-
-      // console.log(jumatanBerlangsung);
-
-  }, 500);
+];
 
 
-});
-</script>
-<script>
-$(document).ready(function() {
-      let items = $('.date-item');
-      let currentIndex = 0;
+/* =========================================================
+   UPDATE DURASI SLIDE
+   ========================================================= */
 
-      function rotateDates() {
-        // 1. Sembunyikan item yang sedang tampil (FadeOut)
-        $(items[currentIndex]).fadeOut(1000, function() {
-          
-          // 2. Hitung index berikutnya
-          currentIndex = (currentIndex + 1) % items.length;
-          
-          // 3. Tampilkan item berikutnya (FadeIn)
-          $(items[currentIndex]).fadeIn(1000);
-        });
-      }
+function updateSlideInterval() {
 
-      // Atur interval penggantian (misal: setiap 4 detik)
-      setInterval(rotateDates, 4000);
-   // Mengambil teks di dalam span 
-});
-</script>
-<script>
-  
+    // Taklimat:
+    // 30 detik jika Jum'at berlangsung
+    // 1 ms jika bukan Jum'at
+    slideConfig[1].interval =
+        jumatanBerlangsung ? 30000 : 1;
 
-// true jika khutbah atau sholat Jumat sedang berlangsung
+    slideConfig.forEach(slide => {
 
-    // const jumatanBerlangsung = true;
-  function isJumatan() {
-    return $('#Nextprayer').text().trim() === "Sholat Jum'at";
-    // return "Sholat Jum'at";
-  }
+        $(slide.id).attr(
+            "data-bs-interval",
+            slide.interval
+        );
 
-     const jumatanBerlangsung = isJumatan();
+    });
+}
 
-    tlog("Cek Sholat Jum'at:", jumatanBerlangsung );
-    console.log(jumatanBerlangsung);
-    
-    function updateCarousel() {
+
+/* =========================================================
+   UPDATE CAROUSEL
+   ========================================================= */
+
+function updateCarousel() {
 
     const slideMaklumat = $("#slideMaklumat");
     const slideTaklimat = $("#slideTaklimat");
     const slideAgenda = $("#slideAgenda");
     const slideKas = $("#slideKas");
 
-    // reset
-    $(".carousel-item").removeClass("d-none active");
-    
+    // Hapus status active terlebih dahulu
+    $(".carousel-item").removeClass("active");
+
+
     if (jumatanBerlangsung) {
 
-        // tampil
+        /*
+         * MODE JUM'AT
+         *
+         * Maklumat
+         * Taklimat
+         */
+
         slideMaklumat.removeClass("d-none");
         slideTaklimat.removeClass("d-none");
 
-        // sembunyikan
         slideAgenda.addClass("d-none");
         slideKas.addClass("d-none");
 
     } else {
 
-        // tampil
+        /*
+         * MODE NORMAL
+         *
+         * Maklumat
+         * Agenda
+         * Kas
+         */
+
         slideMaklumat.removeClass("d-none");
+
+        slideTaklimat.addClass("d-none");
+
         slideAgenda.removeClass("d-none");
         slideKas.removeClass("d-none");
-
-        // sembunyikan
-        slideTaklimat.addClass("d-none");
     }
 
-    // aktifkan item pertama yang terlihat
+
+    // Pastikan slide pertama yang terlihat menjadi active
     $(".carousel-item:not(.d-none)")
         .first()
         .addClass("active");
 }
 
-updateCarousel();
 
-document.addEventListener("DOMContentLoaded", function () {
+/* =========================================================
+   INISIALISASI
+   ========================================================= */
 
-    const slideConfig = [
-        { id: "#slideMaklumat", interval: 10000 },
-        { id: "#slideTaklimat", interval: jumatanBerlangsung ? 30000 : 1 },
-        { id: "#slideAgenda", interval: 15000 },
-        { id: "#slideKas", interval: 8000 }
-    ];
+$(document).ready(function () {
 
-    // Terapkan interval ke masing-masing slide Bootstrap
-    slideConfig.forEach(slide => {
-        $(slide.id).attr("data-bs-interval", slide.interval);
-    });
+    /*
+     * Tunggu sampai #Nextprayer selesai diisi
+     */
+    setTimeout(function () {
+
+        updatePrayerStatus();
+
+    }, 1000);
+
+});
+
+
+
+$(function () {
+  const $items = $(".date-container-2 .date-item-2");
+  let index = 0;
+
+  setInterval(function () {
+    $items.eq(index).removeClass("active");
+    index = (index + 1) % $items.length;
+    $items.eq(index).addClass("active");
+  }, 5000);
+});
+
 
     const carouselEl = document.getElementById("infoCarousel");
     const progressBar = document.getElementById("carouselProgressBar");
