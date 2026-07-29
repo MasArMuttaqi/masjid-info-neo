@@ -6,18 +6,19 @@ let jadwal = {};
 let jeda = [];
 let statusJadwal = false;
 
-const today_date = new Date().toISOString().split("T")[0];
+const today_date =
+    new Date().toISOString().split("T")[0];
 
 
 // ============================================================
 // KONFIGURASI COUNTDOWN
 // ============================================================
 
-const AZAN_DURASI = 2;                 // Durasi fase Adzan = 2 menit
-const BEEP_DURASI = 10;                // Beep dimainkan maksimal 10 detik
+const AZAN_DURASI = 2;                 // menit
+const BEEP_DURASI = 3000;              // 3 detik
 
-const KHUTBAH_MULAI_SEBELUM = 10;      // Khutbah mulai 10 menit sebelum Zuhur
-const KHUTBAH_TOTAL = 90;              // Total khutbah + sholat Jumat
+const KHUTBAH_MULAI_SEBELUM = 10;      // menit sebelum Zuhur
+const KHUTBAH_TOTAL = 90;              // total khutbah + sholat Jumat
 
 const COUNTDOWN_CACHE_KEY =
     "MASJID_COUNTDOWN_STATE";
@@ -28,11 +29,21 @@ const COUNTDOWN_CACHE_KEY =
 // ============================================================
 
 let countdownState = {
+
     mode: "waiting",
+
     prayer: null,
+
     startTime: null,
+
     endTime: null,
-    isJumat: false
+
+    isJumat: false,
+
+    // Flag audio
+    azanBeepPlayed: false,
+
+    iqomahBeepPlayed: false
 };
 
 
@@ -40,22 +51,10 @@ let countdownState = {
 // AUDIO GLOBAL
 // ============================================================
 
-let audioBeep = null;
+let audioStartAzan = null;
+let audioEndIqomah = null;
 
 let audioUnlocked = false;
-
-let pendingBeep = null;
-
-let beepTimer = null;
-
-
-// ============================================================
-// FLAG AGAR BEEP TIDAK BERULANG
-// ============================================================
-
-let azanBeepPlayed = false;
-
-let iqomahBeepPlayed = false;
 
 
 // ============================================================
@@ -64,19 +63,27 @@ let iqomahBeepPlayed = false;
 
 function initAudio() {
 
-    if (audioBeep) {
-        return;
+    if (!audioStartAzan) {
+
+        audioStartAzan = new Audio(
+            "https://masarmuttaqi.github.io/masjid-info/src/audio/beep-alarm-366507.mp3"
+        );
+
+        audioStartAzan.preload = "auto";
+
     }
 
-    audioBeep = new Audio(
-        "https://masarmuttaqi.github.io/masjid-info/src/audio/beep-alarm-366507.mp3"
-    );
 
-    audioBeep.preload = "auto";
+    if (!audioEndIqomah) {
 
-    audioBeep.volume = 1.0;
+        audioEndIqomah = new Audio(
+            "https://masarmuttaqi.github.io/masjid-info/src/audio/beep-alarm-366507.mp3"
+        );
 
-    console.log("🔊 Audio siap diinisialisasi");
+        audioEndIqomah.preload = "auto";
+
+    }
+
 }
 
 
@@ -86,52 +93,26 @@ function initAudio() {
 
 function unlockAudio() {
 
-    if (!audioBeep) {
-        initAudio();
-    }
+    // Pastikan audio sudah dibuat
+    initAudio();
+
 
     if (audioUnlocked) {
-
-        // Jika sebelumnya ada beep yang tertunda
-        if (pendingBeep) {
-
-            const type = pendingBeep;
-
-            pendingBeep = null;
-
-            playBeep(type);
-        }
-
         return;
     }
 
 
-    // ========================================================
-    // Unlock audio menggunakan interaksi pengguna
-    // ========================================================
-
-    const promise = audioBeep.play();
-
-    if (!promise) {
-
-        audioBeep.pause();
-
-        audioBeep.currentTime = 0;
-
-        audioUnlocked = true;
-
-        console.log("🔓 Audio berhasil di-unlock");
-
-        return;
-    }
+    // Gunakan audioStartAzan untuk unlock
+    audioStartAzan.currentTime = 0;
 
 
-    promise
+    audioStartAzan
+        .play()
         .then(() => {
 
-            audioBeep.pause();
+            audioStartAzan.pause();
 
-            audioBeep.currentTime = 0;
+            audioStartAzan.currentTime = 0;
 
             audioUnlocked = true;
 
@@ -139,29 +120,11 @@ function unlockAudio() {
                 "🔓 Audio berhasil di-unlock"
             );
 
-
-            // =================================================
-            // Jika Adzan sudah dimulai sebelum user klik
-            // =================================================
-
-            if (pendingBeep) {
-
-                const type = pendingBeep;
-
-                pendingBeep = null;
-
-                setTimeout(() => {
-
-                    playBeep(type);
-
-                }, 100);
-            }
-
         })
         .catch(err => {
 
             console.warn(
-                "⚠️ Audio belum dapat di-unlock:",
+                "⚠️ Gagal unlock audio:",
                 err
             );
 
@@ -177,20 +140,20 @@ function unlockAudio() {
 document.addEventListener(
     "click",
     unlockAudio,
-    { passive: true }
+    {
+        once: true
+    }
 );
+
 
 document.addEventListener(
     "touchstart",
     unlockAudio,
-    { passive: true }
+    {
+        once: true
+    }
 );
 
-document.addEventListener(
-    "keydown",
-    unlockAudio,
-    { passive: true }
-);
 
 window.addEventListener(
     "load",
@@ -200,133 +163,79 @@ window.addEventListener(
 
 // ============================================================
 // PLAY BEEP
+// DURASI MAKSIMAL 3 DETIK
 // ============================================================
 
-function playBeep(type) {
-
-    if (!audioBeep) {
-
-        initAudio();
-    }
-
-
-    // ========================================================
-    // AUDIO BELUM DI-UNLOCK
-    // ========================================================
+function playBeep(audio, label) {
 
     if (!audioUnlocked) {
 
         console.warn(
             "⚠️ Audio belum di-unlock:",
-            type
+            label
         );
 
-        // Simpan event beep terakhir
-        pendingBeep = type;
-
         return;
+
     }
 
 
-    // ========================================================
-    // Hentikan beep sebelumnya
-    // ========================================================
+    if (!audio) {
 
-    if (beepTimer) {
-
-        clearTimeout(beepTimer);
-
-        beepTimer = null;
-    }
-
-
-    try {
-
-        audioBeep.pause();
-
-        audioBeep.currentTime = 0;
-
-        audioBeep.loop = true;
-
-        const playPromise =
-            audioBeep.play();
-
-
-        if (playPromise) {
-
-            playPromise
-                .then(() => {
-
-                    console.log(
-                        "🔊 Beep mulai:",
-                        type
-                    );
-
-                })
-                .catch(err => {
-
-                    console.warn(
-                        "⚠️ Gagal memainkan beep:",
-                        type,
-                        err
-                    );
-
-                });
-        }
-
-
-        // ====================================================
-        // Hentikan beep setelah 10 detik
-        // ====================================================
-
-        beepTimer = setTimeout(() => {
-
-            stopBeep();
-
-        }, BEEP_DURASI * 1000);
-
-
-    } catch (error) {
-
-        console.error(
-            "❌ Error play beep:",
-            error
+        console.warn(
+            "⚠️ Audio tidak tersedia:",
+            label
         );
 
-    }
-
-}
-
-
-// ============================================================
-// STOP BEEP
-// ============================================================
-
-function stopBeep() {
-
-    if (beepTimer) {
-
-        clearTimeout(beepTimer);
-
-        beepTimer = null;
-    }
-
-
-    if (!audioBeep) {
         return;
+
     }
 
 
-    audioBeep.pause();
+    // Pastikan audio berhenti
+    audio.pause();
 
-    audioBeep.currentTime = 0;
-
-    audioBeep.loop = false;
+    audio.currentTime = 0;
 
 
-    console.log(
-        "🔇 Beep dihentikan"
-    );
+    // Mainkan audio
+    const playPromise =
+        audio.play();
+
+
+    if (playPromise !== undefined) {
+
+        playPromise
+            .then(() => {
+
+                console.log(
+                    "🔊 Play beep:",
+                    label
+                );
+
+
+                // Stop otomatis setelah 3 detik
+                setTimeout(() => {
+
+                    audio.pause();
+
+                    audio.currentTime = 0;
+
+                }, BEEP_DURASI);
+
+            })
+            .catch(err => {
+
+                console.warn(
+                    "⚠️ Gagal memutar beep:",
+                    label,
+                    err
+                );
+
+            });
+
+    }
+
 }
 
 
@@ -337,8 +246,10 @@ function stopBeep() {
 function playStartAzan() {
 
     playBeep(
+        audioStartAzan,
         "Awal Adzan"
     );
+
 }
 
 
@@ -349,8 +260,10 @@ function playStartAzan() {
 function playEndIqomah() {
 
     playBeep(
+        audioEndIqomah,
         "Akhir Iqomah"
     );
+
 }
 
 
@@ -362,26 +275,11 @@ fetch(
     "https://masarmuttaqi.github.io/masjid-info/src/json/JadwalSholat.json"
 )
 
-.then(response => {
-
-    if (!response.ok) {
-
-        throw new Error(
-            "Gagal mengambil jadwal sholat"
-        );
-
-    }
-
-    return response.json();
-
-})
+.then(response =>
+    response.json()
+)
 
 .then(data => {
-
-
-    // ========================================================
-    // CARI DATA HARI INI
-    // ========================================================
 
     const dataHariIni =
         data.find(
@@ -394,33 +292,16 @@ fetch(
         !!dataHariIni;
 
 
-    // ========================================================
-    // DATA TIDAK DITEMUKAN
-    // ========================================================
-
     if (!dataHariIni) {
 
         console.warn(
-            "⚠️ Jadwal sholat hari ini tidak ditemukan"
+            "Jadwal sholat hari ini tidak ditemukan"
         );
 
-        if (
-            typeof showPopup === "function"
-        ) {
-
-            showPopup(
-                "Jadwal sholat hari ini tidak tersedia."
-            );
-
-        }
-
         return;
+
     }
 
-
-    // ========================================================
-    // URUTAN SHOLAT
-    // ========================================================
 
     const urutanSholat = [
 
@@ -436,10 +317,7 @@ fetch(
     ];
 
 
-    // ========================================================
-    // MAPPING KE LOWERCASE
-    // ========================================================
-
+    // Mapping key menjadi lowercase
     jadwal =
         Object.fromEntries(
 
@@ -452,38 +330,22 @@ fetch(
 
                 .map(
                     key => [
+
                         key.toLowerCase(),
+
                         dataHariIni[key]
+
                     ]
                 )
 
         );
 
 
-    console.log(
-        "✅ Jadwal sholat:",
-        jadwal
-    );
+    renderJadwal();
 
-
-    // ========================================================
-    // RENDER JADWAL
-    // ========================================================
-
-    if (
-        typeof renderJadwal === "function"
-    ) {
-
-        renderJadwal();
-
-    }
-
-
-    // ========================================================
-    // RESTORE COUNTDOWN
-    // ========================================================
 
     restoreCountdownState();
+
 
     updateCountdown();
 
@@ -492,7 +354,7 @@ fetch(
 .catch(err => {
 
     console.error(
-        "❌ Gagal mengambil jadwal sholat:",
+        "Gagal mengambil jadwal sholat:",
         err
     );
 
@@ -500,7 +362,7 @@ fetch(
 
 
 // ============================================================
-// GET PRAYER TIMES
+// URUTAN SHOLAT
 // ============================================================
 
 function getPrayerTimes() {
@@ -512,12 +374,19 @@ function getPrayerTimes() {
     const order = [
 
         ["imsak", "Imsak"],
+
         ["subuh", "Subuh"],
+
         ["terbit", "Terbit"],
+
         ["duha", "Dhuha"],
+
         ["zuhur", "Zuhur"],
+
         ["asar", "Asar"],
+
         ["magrib", "Magrib"],
+
         ["isya", "Isya"]
 
     ];
@@ -543,13 +412,14 @@ function getPrayerTimes() {
 
 
                 if (!waktu) {
-
                     return null;
-
                 }
 
 
-                const [h, m] =
+                const [
+                    h,
+                    m
+                ] =
                     waktu.split(":");
 
 
@@ -592,6 +462,7 @@ function getCurrentPrayerTime() {
     const now =
         new Date();
 
+
     const prayers =
         getPrayerTimes();
 
@@ -603,7 +474,8 @@ function getCurrentPrayerTime() {
     ) {
 
         if (
-            now >= prayers[i].time
+            now >=
+            prayers[i].time
         ) {
 
             return prayers[i];
@@ -627,6 +499,7 @@ function getNextPrayerTime() {
     const now =
         new Date();
 
+
     const prayers =
         getPrayerTimes();
 
@@ -640,20 +513,45 @@ function getNextPrayerTime() {
 
 
 // ============================================================
+// NORMALISASI NAMA SHOLAT
+// Agar Subuh / SUBUH / subuh tetap cocok
+// ============================================================
+
+function normalizePrayerName(value) {
+
+    if (!value) {
+        return "";
+    }
+
+
+    return String(value)
+        .trim()
+        .toLowerCase();
+
+}
+
+
+// ============================================================
 // JEDA IQOMAH
 // ============================================================
 
 function jedaIqomah(target) {
 
+    const targetNormal =
+        normalizePrayerName(target);
+
+
     const hasil =
         jeda.find(
             item =>
-                item.jeda_iqomah === target
+                normalizePrayerName(
+                    item.jeda_iqomah
+                ) === targetNormal
         );
 
 
     return hasil
-        ? Number(hasil.menit)
+        ? Number(hasil.menit) || 0
         : 0;
 
 }
@@ -665,22 +563,28 @@ function jedaIqomah(target) {
 
 function durasiJamaah(target) {
 
+    const targetNormal =
+        normalizePrayerName(target);
+
+
     const hasil =
         jeda.find(
             item =>
-                item.jeda_iqomah === target
+                normalizePrayerName(
+                    item.jeda_iqomah
+                ) === targetNormal
         );
 
 
     return hasil
-        ? Number(hasil.jamaah)
+        ? Number(hasil.jamaah) || 0
         : 0;
 
 }
 
 
 // ============================================================
-// SAVE STATE
+// CACHE COUNTDOWN
 // ============================================================
 
 function saveCountdownState() {
@@ -710,7 +614,7 @@ function saveCountdownState() {
 
 
 // ============================================================
-// RESTORE STATE
+// RESTORE CACHE
 // ============================================================
 
 function restoreCountdownState() {
@@ -734,12 +638,10 @@ function restoreCountdownState() {
             JSON.parse(saved);
 
 
-        // ====================================================
-        // CACHE HARI BERBEDA
-        // ====================================================
-
+        // Cache hanya berlaku hari ini
         if (
-            data.date !== today_date
+            data.date !==
+            today_date
         ) {
 
             clearCountdownState();
@@ -749,59 +651,37 @@ function restoreCountdownState() {
         }
 
 
-        // ====================================================
-        // STATE SUDAH SELESAI
-        // ====================================================
-
-        if (
-            data.endTime &&
-            Date.now() >= data.endTime
-        ) {
-
-            // Jangan langsung hapus.
-            // updateCountdown akan menentukan
-            // perpindahan fase berikutnya.
-
-            countdownState = {
-
-                mode:
-                    data.mode || "waiting",
-
-                prayer:
-                    data.prayer || null,
-
-                startTime:
-                    data.startTime || null,
-
-                endTime:
-                    data.endTime || null,
-
-                isJumat:
-                    data.isJumat === true
-
-            };
-
-            return true;
-
-        }
-
-
+        // Jika fase sudah selesai
+        // jangan langsung hapus di sini.
+        // updateCountdown yang menentukan transisi.
         countdownState = {
 
             mode:
-                data.mode || "waiting",
+                data.mode ||
+                "waiting",
 
             prayer:
-                data.prayer || null,
+                data.prayer ||
+                null,
 
             startTime:
-                data.startTime || null,
+                data.startTime ||
+                null,
 
             endTime:
-                data.endTime || null,
+                data.endTime ||
+                null,
 
             isJumat:
-                data.isJumat === true
+                data.isJumat === true,
+
+
+            azanBeepPlayed:
+                data.azanBeepPlayed === true,
+
+
+            iqomahBeepPlayed:
+                data.iqomahBeepPlayed === true
 
         };
 
@@ -814,8 +694,9 @@ function restoreCountdownState() {
 
         return true;
 
+    }
 
-    } catch (error) {
+    catch (error) {
 
         console.warn(
             "Gagal restore countdown:",
@@ -834,7 +715,7 @@ function restoreCountdownState() {
 
 
 // ============================================================
-// CLEAR STATE
+// CLEAR CACHE
 // ============================================================
 
 function clearCountdownState() {
@@ -859,16 +740,17 @@ function clearCountdownState() {
             null,
 
         isJumat:
+            false,
+
+
+        azanBeepPlayed:
+            false,
+
+
+        iqomahBeepPlayed:
             false
 
     };
-
-
-    azanBeepPlayed =
-        false;
-
-    iqomahBeepPlayed =
-        false;
 
 }
 
@@ -891,23 +773,41 @@ function setCountdownState(
 
 ) {
 
-
     countdownState = {
 
         mode:
+
             mode,
 
+
         prayer:
+
             prayer,
 
+
         startTime:
+
             startTime,
 
+
         endTime:
+
             endTime,
 
+
         isJumat:
-            isJumat
+
+            isJumat,
+
+
+        azanBeepPlayed:
+
+            mode === "azan",
+
+
+        iqomahBeepPlayed:
+
+            false
 
     };
 
@@ -946,12 +846,16 @@ function formatCountdown(diff) {
 
     const minutes =
         Math.floor(
-            (totalSeconds % 3600) / 60
+            (
+                totalSeconds %
+                3600
+            ) / 60
         );
 
 
     const seconds =
-        totalSeconds % 60;
+        totalSeconds %
+        60;
 
 
     return [
@@ -959,8 +863,10 @@ function formatCountdown(diff) {
         String(hours)
             .padStart(2, "0"),
 
+
         String(minutes)
             .padStart(2, "0"),
+
 
         String(seconds)
             .padStart(2, "0")
@@ -998,9 +904,7 @@ function updateCountdown() {
         getPrayerTimes();
 
 
-    if (
-        !prayers.length
-    ) {
+    if (!prayers.length) {
 
         return;
 
@@ -1027,11 +931,12 @@ function updateCountdown() {
 
 
         // ====================================================
-        // AZAN
+        // ADZAN
         // ====================================================
 
         if (
-            countdownState.mode === "azan"
+            countdownState.mode ===
+            "azan"
         ) {
 
             $("#statusSholat")
@@ -1064,7 +969,8 @@ function updateCountdown() {
         // ====================================================
 
         if (
-            countdownState.mode === "iqomah"
+            countdownState.mode ===
+            "iqomah"
         ) {
 
             $("#statusSholat")
@@ -1097,7 +1003,8 @@ function updateCountdown() {
         // ====================================================
 
         if (
-            countdownState.mode === "jamaah"
+            countdownState.mode ===
+            "jamaah"
         ) {
 
             $("#statusSholat")
@@ -1131,7 +1038,8 @@ function updateCountdown() {
         // ====================================================
 
         if (
-            countdownState.mode === "jumatan"
+            countdownState.mode ===
+            "jumatan"
         ) {
 
             $("#statusSholat")
@@ -1187,13 +1095,13 @@ function updateCountdown() {
 
 
         // ====================================================
-        // AZAN SELESAI → IQOMAH
+        // ADZAN SELESAI → IQOMAH
         // ====================================================
 
         if (
-            mode === "azan"
+            mode ===
+            "azan"
         ) {
-
 
             const prayer =
                 prayers.find(
@@ -1205,7 +1113,6 @@ function updateCountdown() {
 
             if (prayer) {
 
-
                 const menitIqomah =
                     jedaIqomah(
                         prayer.name
@@ -1213,19 +1120,23 @@ function updateCountdown() {
 
 
                 const iqomahEnd =
-
                     prayer.time.getTime() +
-
-                    menitIqomah *
-                    60000;
+                    (
+                        menitIqomah *
+                        60000
+                    );
 
 
                 if (
+
                     menitIqomah > 0 &&
-                    nowMs < iqomahEnd
+
+                    nowMs <
+                    iqomahEnd
+
                 ) {
 
-
+                    // State IQOMAH
                     setCountdownState(
 
                         "iqomah",
@@ -1241,19 +1152,13 @@ function updateCountdown() {
                     );
 
 
-                    iqomahBeepPlayed =
-                        false;
-
-
                     return;
 
                 }
 
 
-                // =================================================
-                // Jika iqomah = 0
-                // langsung jamaah
-                // =================================================
+                // Jika jeda iqomah sudah habis
+                // langsung masuk jamaah
 
                 const durasi =
                     durasiJamaah(
@@ -1265,11 +1170,12 @@ function updateCountdown() {
                     durasi > 0
                 ) {
 
-
                     const jamaahEnd =
                         nowMs +
-                        durasi *
-                        60000;
+                        (
+                            durasi *
+                            60000
+                        );
 
 
                     setCountdownState(
@@ -1303,10 +1209,10 @@ function updateCountdown() {
         // IQOMAH SELESAI → JAMAAH
         // ====================================================
 
-        if (
-            mode === "iqomah"
+        else if (
+            mode ===
+            "iqomah"
         ) {
-
 
             const prayer =
                 prayers.find(
@@ -1318,38 +1224,53 @@ function updateCountdown() {
 
             if (prayer) {
 
-
-                // ==============================================
-                // BEEP AKHIR IQOMAH
-                // ==============================================
-
-                if (
-                    !iqomahBeepPlayed
-                ) {
-
-                    iqomahBeepPlayed =
-                        true;
-
-                    playEndIqomah();
-
-                }
-
-
                 const durasi =
                     durasiJamaah(
                         prayer.name
                     );
 
 
+                // --------------------------------------------
+                // BEEP AKHIR IQOMAH
+                // --------------------------------------------
+
+                if (
+                    !countdownState.iqomahBeepPlayed
+                ) {
+
+                    // Tandai dahulu
+                    // agar tidak diputar ulang
+
+                    countdownState.iqomahBeepPlayed =
+                        true;
+
+
+                    saveCountdownState();
+
+
+                    playEndIqomah();
+
+                }
+
+
+                // --------------------------------------------
+                // MASUK JAMAAH
+                // --------------------------------------------
+
                 if (
                     durasi > 0
                 ) {
 
+                    const jamaahStart =
+                        nowMs;
+
 
                     const jamaahEnd =
-                        nowMs +
-                        durasi *
-                        60000;
+                        jamaahStart +
+                        (
+                            durasi *
+                            60000
+                        );
 
 
                     setCountdownState(
@@ -1358,7 +1279,7 @@ function updateCountdown() {
 
                         prayer.name,
 
-                        nowMs,
+                        jamaahStart,
 
                         jamaahEnd,
 
@@ -1367,12 +1288,42 @@ function updateCountdown() {
                     );
 
 
+                    // Render langsung
+
+                    $("#statusSholat")
+                        .html(
+                            "Sholat " +
+                            prayer.name +
+                            " berjamaah"
+                        );
+
+
+                    $("#Nextprayer")
+                        .html(
+                            prayer.name
+                        );
+
+
+                    $("#countdown")
+                        .html(
+                            formatCountdown(
+                                jamaahEnd -
+                                nowMs
+                            )
+                        )
+                        .show();
+
+
                     return;
 
                 }
 
 
+                // Tidak ada durasi jamaah
+
                 clearCountdownState();
+
+                return;
 
             }
 
@@ -1383,24 +1334,15 @@ function updateCountdown() {
         // JAMAAH SELESAI
         // ====================================================
 
-        if (
-            mode === "jamaah"
+        else if (
+            mode ===
+            "jamaah"
         ) {
 
             clearCountdownState();
 
-        }
-
-
-        // ====================================================
-        // JUMATAN SELESAI
-        // ====================================================
-
-        if (
-            mode === "jumatan"
-        ) {
-
-            clearCountdownState();
+            // Setelah clear,
+            // lanjutkan proses mencari next prayer
 
         }
 
@@ -1415,7 +1357,6 @@ function updateCountdown() {
         now.getDay() === 5
     ) {
 
-
         const zuhur =
             prayers.find(
                 p =>
@@ -1426,21 +1367,20 @@ function updateCountdown() {
 
         if (zuhur) {
 
-
             const mulaiKhutbah =
-
                 zuhur.time.getTime() -
-
-                KHUTBAH_MULAI_SEBELUM *
-                60000;
+                (
+                    KHUTBAH_MULAI_SEBELUM *
+                    60000
+                );
 
 
             const selesaiJumat =
-
                 mulaiKhutbah +
-
-                KHUTBAH_TOTAL *
-                60000;
+                (
+                    KHUTBAH_TOTAL *
+                    60000
+                );
 
 
             if (
@@ -1453,28 +1393,19 @@ function updateCountdown() {
 
             ) {
 
+                setCountdownState(
 
-                if (
-                    countdownState.mode !==
-                    "jumatan"
-                ) {
+                    "jumatan",
 
+                    "Zuhur",
 
-                    setCountdownState(
+                    mulaiKhutbah,
 
-                        "jumatan",
+                    selesaiJumat,
 
-                        "Zuhur",
+                    true
 
-                        mulaiKhutbah,
-
-                        selesaiJumat,
-
-                        true
-
-                    );
-
-                }
+                );
 
 
                 const diff =
@@ -1515,28 +1446,25 @@ function updateCountdown() {
 
 
     // ========================================================
-    // 4. CARI SHOLAT TERAKHIR
+    // 4. CURRENT PRAYER
     // ========================================================
 
     const currentPrayer =
         getCurrentPrayerTime();
 
 
-    if (
-        currentPrayer
-    ) {
-
+    if (currentPrayer) {
 
         const prayerTime =
             currentPrayer.time.getTime();
 
 
         const azanEnd =
-
             prayerTime +
-
-            AZAN_DURASI *
-            60000;
+            (
+                AZAN_DURASI *
+                60000
+            );
 
 
         // ====================================================
@@ -1553,10 +1481,6 @@ function updateCountdown() {
 
         ) {
 
-
-            // ================================================
-            // BARU MEMULAI ADZAN
-            // ================================================
 
             if (
 
@@ -1584,26 +1508,25 @@ function updateCountdown() {
                 );
 
 
-                // Reset flag beep
-                azanBeepPlayed =
-                    false;
-
-
-                // ============================================
-                // BEEP AWAL ADZAN
-                // ============================================
+                // BEEP HANYA SEKALI
 
                 if (
-                    !azanBeepPlayed
+                    !countdownState.azanBeepPlayed
                 ) {
 
-                    azanBeepPlayed =
+                    countdownState.azanBeepPlayed =
                         true;
+
+
+                    saveCountdownState();
+
 
                     playStartAzan();
 
                 }
 
+
+                return;
 
             }
 
@@ -1626,40 +1549,6 @@ function updateCountdown() {
                 );
 
 
-            $("#NextPrayerTime")
-                .html(
-
-                    currentPrayer.time
-
-                        .toLocaleTimeString(
-
-                            "id-ID",
-
-                            {
-
-                                hour:
-                                    "2-digit",
-
-                                minute:
-                                    "2-digit"
-
-                            }
-
-                        )
-
-                        .replace(
-                            ".",
-                            ":"
-                        )
-
-                        +
-                        " WIB"
-
-                )
-
-                .show();
-
-
             $("#countdown")
                 .html(
                     formatCountdown(diff)
@@ -1668,117 +1557,6 @@ function updateCountdown() {
 
 
             return;
-
-        }
-
-
-        // ====================================================
-        // SETELAH ADZAN → IQOMAH
-        // ====================================================
-
-        if (
-
-            nowMs >=
-            azanEnd &&
-
-            countdownState.mode ===
-            "azan"
-
-        ) {
-
-
-            const menitIqomah =
-                jedaIqomah(
-                    currentPrayer.name
-                );
-
-
-            const iqomahEnd =
-
-                prayerTime +
-
-                menitIqomah *
-                60000;
-
-
-            if (
-
-                menitIqomah > 0 &&
-
-                nowMs <
-                iqomahEnd
-
-            ) {
-
-
-                setCountdownState(
-
-                    "iqomah",
-
-                    currentPrayer.name,
-
-                    prayerTime,
-
-                    iqomahEnd,
-
-                    false
-
-                );
-
-
-                iqomahBeepPlayed =
-                    false;
-
-
-                return;
-
-            }
-
-
-            // =================================================
-            // LANGSUNG JAMAAH
-            // =================================================
-
-            const durasi =
-                durasiJamaah(
-                    currentPrayer.name
-                );
-
-
-            if (
-                durasi > 0
-            ) {
-
-
-                const jamaahEnd =
-
-                    nowMs +
-
-                    durasi *
-                    60000;
-
-
-                setCountdownState(
-
-                    "jamaah",
-
-                    currentPrayer.name,
-
-                    nowMs,
-
-                    jamaahEnd,
-
-                    false
-
-                );
-
-
-                return;
-
-            }
-
-
-            clearCountdownState();
 
         }
 
@@ -1793,15 +1571,10 @@ function updateCountdown() {
         getNextPrayerTime();
 
 
-    if (
-        nextPrayer
-    ) {
-
+    if (nextPrayer) {
 
         const diff =
-
             nextPrayer.time.getTime() -
-
             nowMs;
 
 
@@ -1841,10 +1614,9 @@ function updateCountdown() {
                     .replace(
                         ".",
                         ":"
-                    )
+                    ) +
 
-                    +
-                    " WIB"
+                " WIB"
 
             )
 
@@ -1856,7 +1628,9 @@ function updateCountdown() {
 
                 "- " +
 
-                formatCountdown(diff)
+                formatCountdown(
+                    diff
+                )
 
             )
 
@@ -1899,8 +1673,11 @@ function updateCountdown() {
 // ============================================================
 
 setInterval(
+
     updateCountdown,
+
     1000
+
 );
 
 
@@ -1911,7 +1688,7 @@ setInterval(
 function syncJeda() {
 
     fetch(
-        "https://masarmuttaqi.github.io/masjid-info/src/json/jeda_iqomah.json"
+        "https://masarmuttaqi.github.io/masjid-info-neo/jeda_iqomah.json"
     )
 
     .then(
@@ -1924,6 +1701,7 @@ function syncJeda() {
 
             jeda =
                 data;
+
 
             console.log(
                 "✅ Data jeda diperbarui:",
@@ -1948,8 +1726,11 @@ function syncJeda() {
 
 
 setInterval(
+
     syncJeda,
+
     30000
+
 );
 
 
@@ -1958,7 +1739,9 @@ setInterval(
 // ============================================================
 
 window.addEventListener(
+
     "load",
+
     () => {
 
         initAudio();
@@ -1970,4 +1753,5 @@ window.addEventListener(
         updateCountdown();
 
     }
+
 );
