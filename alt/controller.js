@@ -164,7 +164,7 @@ setTimeout(function() {
         } else if (statusSholat.startsWith("sholat ") && statusSholat.endsWith(" berjamaah")) {
             step = "jamaah";
         } else if (statusSholat.includes("khutbah dan sholat jum'at sedang berlangsung")) {
-            step = "sholat jumat";
+            step = "sholatjumat";
         }
 
         updateIconKeterangan(step);
@@ -188,7 +188,7 @@ function updateIconKeterangan(step) {
                         "src": "https://lh3.googleusercontent.com/d/13Dc7_fkx7r_6byJu9l4sT8EEBQHyFuwn=w800?authuser=1"
                       },
                       {
-                        "status": "sholat jumat",
+                        "status": "sholatjumat",
                         "src": "https://lh3.googleusercontent.com/d/1ACEs1pqksBtOHRCzKcNdrwlLjRIiihfw=w800?authuser=1"
                       }
                  ];
