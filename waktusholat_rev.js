@@ -154,6 +154,10 @@ function jamaah(target) {
 }
 
 // === Status global ===
+const AZAN_DURATION = 3;
+let azanActive = false;
+
+let azanEnd = null;
 let iqomahActive = false;
 let jamaahActive = false;
 let jamaahEnd = null;
@@ -215,12 +219,6 @@ onJedaChange = function(newData) {
   updateCountdown();
 };
 
-// Hilangkan badge otomatis setelah 5 detik
-// setTimeout(() => {
-//   $(".verified-badge").fadeOut(500, function() {
-//     $(this).remove();
-//   });
-// }, 5000);
 
 // === 🔊 AUDIO IQOMAH SELESAI ===
 let audioEndIqomah;
@@ -253,16 +251,26 @@ window.addEventListener("load", initAudio);
 const LOCK_KEY = "COUNTDOWN_STATE";
 
 function saveCountdownState() {
-  const state = {
+const state = {
+    azanActive,
     iqomahActive,
     jamaahActive,
+
+    azanEnd: azanEnd ? azanEnd.getTime() : null,
+
     iqomahEnd: iqomahActive
-      ? new Date(getCurrentPrayerTime()?.time.getTime() + (jedaIqomah(getCurrentPrayerTime()?.name) || 0) * 60000).getTime()
-      : null,
+        ? new Date(
+            getCurrentPrayerTime()?.time.getTime() +
+            (jedaIqomah(getCurrentPrayerTime()?.name) || 0) * 60000
+          ).getTime()
+        : null,
+
     jamaahEnd: jamaahEnd ? jamaahEnd.getTime() : null,
+
     currentPrayerName: getCurrentPrayerTime()?.name || null,
-    timestamp: Date.now(),
-  };
+    timestamp: Date.now()
+};
+
   localStorage.setItem(LOCK_KEY, JSON.stringify(state));
 }
 
@@ -283,6 +291,16 @@ function restoreCountdownState() {
     const prayerMatch = currentPrayer && state.currentPrayerName === currentPrayer.name;
 
     if (prayerMatch) {
+
+if (state.azanActive && state.azanEnd && now < state.azanEnd) {
+    azanActive = true;
+    iqomahActive = false;
+    jamaahActive = false;
+
+    azanEnd = new Date(state.azanEnd);
+
+    tlog("⏱️ Lanjutkan ADZAN...");
+}
       if (state.iqomahActive && state.iqomahEnd && now < state.iqomahEnd) {
         iqomahActive = true;
         jamaahActive = false;
@@ -317,12 +335,6 @@ function setPrayerLock(status, prayerName, durationMinutes) {
 
   localStorage.setItem(PRAYER_LOCK_KEY, JSON.stringify(state));
 }
-
-// saveCountdownCache(
-//     "iqomah",
-//     prayerName,
-//     iqomahEnd
-// );
 
 function clearPrayerLock() {
   localStorage.removeItem(PRAYER_LOCK_KEY);
@@ -469,9 +481,72 @@ function updateCountdown() {
   }
 
   if (currentPrayer) {
+
+const prayerStart = currentPrayer.time.getTime();
+const adzanFinish = prayerStart + AZAN_DURATION * 60000;
+// ADZAN BERLANGSUNG
+if (
+    now.getTime() >= prayerStart &&
+    now.getTime() < adzanFinish
+) {
+
+    if (!azanActive) {
+
+        azanActive = true;
+        iqomahActive = false;
+        jamaahActive = false;
+
+        azanEnd = new Date(adzanFinish);
+
+        playStartAzan();
+
+        saveCountdownState();
+    }
+
+    const diff = adzanFinish - now.getTime();
+
+    const m = Math.floor(diff / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+
+    $("#statusSholat").html("Adzan " + currentPrayer.name);
+
+    $("#Nextprayer").html(currentPrayer.name);
+
+    $("#NextPrayerTime").html(
+        currentPrayer.time
+            .toLocaleTimeString(
+                "id-ID",
+                {
+                    hour: "2-digit",
+                    minute: "2-digit"
+                }
+            )
+            .replace(".", ":") +
+        " WIB"
+    );
+
+    $("#countdown").html("- " + m + " : " + s);
+
+    return;
+}
+
     // hitung akhir menuju iqomah dari schedule (bukan lock)
     const iqomahEnd = new Date(currentPrayer.time.getTime() + iqomahMinutes * 60000);
+if (azanActive) {
 
+    if (now >= azanEnd) {
+
+        azanActive = false;
+
+        saveCountdownState();
+
+    } else {
+
+        return;
+
+    }
+
+}
     // === Menuju iqomah ===
     if (now < iqomahEnd && !jamaahActive) {
       // Jika ada lock yang sudah disimpan untuk iqomah/jamaah, gunakan sisa lock (agar tidak reset)
@@ -501,6 +576,7 @@ function updateCountdown() {
       }
 
       // jika tidak ada lock, set lock baru sesuai jeda dan tampilkan
+azanActive = false;
       iqomahActive = true;
       jamaahActive = false;
 
@@ -581,6 +657,7 @@ function updateCountdown() {
 
     // === Sholat berjamaah selesai ===
     if (jamaahActive && jamaahEnd && now >= jamaahEnd) {
+      azanActive = false;
       jamaahActive = false;
       jamaahEnd = null;
       // clearPrayerLock(); // clear lock saat jamaah selesai
@@ -642,6 +719,7 @@ window.addEventListener("load", () => {
     } else if (lock.status === "jamaah") {
       iqomahActive = false;
       jamaahActive = true;
+      azanActive = false;
       // jamaahEnd ambil dari lock.lockUntil
       jamaahEnd = new Date(lock.lockUntil);
     }
