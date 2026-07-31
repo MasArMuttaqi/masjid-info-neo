@@ -2,7 +2,7 @@ let jadwal = {};
 const today_date = new Date().toISOString().split("T")[0];
 
     //AMBIL JADWAL SHOLAT
-fetch("https://masarmuttaqi.github.io/masjid-info/src/json/JadwalSholat.json")
+fetch("https://masarmuttaqi.github.io/masjid-info-neo/JadwalSholat.json")
     .then(response => response.json())
     .then(data => {
         jadwal = data.find(item => item.TANGGAL === today_date);
@@ -11,7 +11,7 @@ fetch("https://masarmuttaqi.github.io/masjid-info/src/json/JadwalSholat.json")
 
         // LOGIK PENGECEKAN JADWAL
         if (!jadwal) {
-            showPopup("Jadwal sholat hari ini tidak tersedia.<br>Silakan periksa koneksi internet atau perbaharui data jadwal.");
+            showPopup("Jadwal sholat hari ini tidak tersedia.<br>Silakan perbaharui data jadwal.");
             return;
         }
 
