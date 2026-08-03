@@ -177,18 +177,7 @@ let onJedaChange = (data) => {
 // === ⏱️ Sinkronisasi data JEDA IQOMAH ===
 function syncJeda() {
 
-  // $.getJSON("jeda_iqomah.json", function (data) {
-  //   const newJedaJSON = JSON.stringify(data);
-  //   if (newJedaJSON !== lastJedaJSON) {
-  //     lastJedaJSON = newJedaJSON;
-  //     jeda = data;
-  //     console.log("✅ Data jeda diperbarui.");
-  //     // $(".verified-badge").hide().fadeIn(300);
-  //     onJedaChange(jeda);
-  //   }
-  // }).fail(function (xhr, status, error) {
-  //   console.warn("❌ Gagal sync jeda:", error);
-  // });
+
 
   fetch("https://masarmuttaqi.github.io/masjid-info/src/json/jeda_iqomah.json")
     .then(response => response.json())
@@ -220,27 +209,99 @@ onJedaChange = function(newData) {
 };
 
 
-// === 🔊 AUDIO IQOMAH SELESAI ===
-let audioEndIqomah;
+// ============================================================
+// AUDIO
+// ============================================================
+
+const AZAN_AUDIO =
+"https://masarmuttaqi.github.io/masjid-info-neo/audio/bedug.mp3";
+
+const IQOMAH_AUDIO =
+"https://masarmuttaqi.github.io/masjid-info-neo/audio/freesound_community-10sec-countdown-bell-sound-79584.mp3";
+
+let audioAzan;
+let audioIqomah;
+
 let audioUnlocked = false;
 
-function initAudio() {
-  if (!audioEndIqomah) {
-    audioEndIqomah = new Audio("https://masarmuttaqi.github.io/masjid-info/src/audio/beep-alarm-366507.mp3");
-    audioEndIqomah.preload = "auto";
-  }
+let playedAzan = false;
+let playedIqomahBell = false;
+
+// ============================================================
+// INIT AUDIO
+// ============================================================
+
+function initAudio(){
+
+    audioAzan = new Audio(AZAN_AUDIO);
+    audioIqomah = new Audio(IQOMAH_AUDIO);
+
+    audioAzan.preload = "auto";
+    audioIqomah.preload = "auto";
+
 }
 
-function unlockAudio() {
-  if (audioEndIqomah && !audioUnlocked) {
-    audioEndIqomah.play().then(() => {
-      audioEndIqomah.pause();
-      audioEndIqomah.currentTime = 0;
-      audioUnlocked = true;
-      // console.log("🔓 Audio diizinkan autoplay.");
-      tlog("🔓 Audio diizinkan autoplay.");
-    }).catch(err => console.warn("Gagal unlock audio:", err));
-  }
+// ============================================================
+// UNLOCK AUDIO
+// ============================================================
+
+async function unlockAudio(){
+
+    if(audioUnlocked) return;
+
+    try{
+
+        await audioAzan.play();
+        audioAzan.pause();
+        audioAzan.currentTime = 0;
+
+        await audioIqomah.play();
+        audioIqomah.pause();
+        audioIqomah.currentTime = 0;
+
+        audioUnlocked = true;
+
+        tlog("🔓 Audio berhasil di-unlock");
+
+    }catch(e){
+
+        console.warn(e);
+
+    }
+
+}
+
+document.addEventListener("pointerdown",unlockAudio,{once:true});
+window.addEventListener("load",initAudio);
+
+// ============================================================
+// PLAY ADZAN
+// ============================================================
+
+function playAzan(){
+
+    if(!audioUnlocked) return;
+
+    audioAzan.pause();
+    audioAzan.currentTime = 0;
+
+    audioAzan.play().catch(console.warn);
+
+}
+
+// ============================================================
+// PLAY MENUJU IQOMAH
+// ============================================================
+
+function playIqomahBell(){
+
+    if(!audioUnlocked) return;
+
+    audioIqomah.pause();
+    audioIqomah.currentTime = 0;
+
+    audioIqomah.play().catch(console.warn);
+
 }
 
 document.addEventListener("click", unlockAudio, { once: true });
@@ -406,6 +467,20 @@ function updateCountdown() {
 
         const diff = cache.endTime - Date.now();
 
+        // putar bel 16 detik sebelum iqomah selesai
+
+        if(
+            diff <= 16000 &&
+            diff > 0 &&
+            !playedIqomahBell
+        ){
+        
+            playedIqomahBell = true;
+        
+            playIqomahBell();
+        
+        }
+
         if(diff>0){
 
             iqomahActive=true;
@@ -422,7 +497,8 @@ function updateCountdown() {
     }
 
     if(cache.mode==="jamaah"){
-
+        playedIqomahBell = false;
+        playedAzan = false;
         jamaahActive=true;
         jamaahEnd=new Date(cache.endTime);
 
@@ -498,7 +574,8 @@ if (
 
         azanEnd = new Date(adzanFinish);
 
-        playStartAzan();
+        // playStartAzan();
+        playAzan();
 
         saveCountdownState();
     }
